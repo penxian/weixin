@@ -1,15 +1,21 @@
 <?php
+require_once dirname(__FILE__) . '/../config.php';
+
 class DatabaseConnectModel
 {
 	public function startConnect()
 	{
-		$conn=mysql_connect("localhost","root","herald12345678")or die('无法连接数据库: ' . mysql_error());
-		mysql_select_db("lzjt");
-		mysql_query("set names utf8");
+		$conn = mysqli_connect(DB_HOST, DB_USER, DB_PASS, DB_NAME);
+		if (!$conn) {
+			die('无法连接数据库: ' . mysqli_connect_error());
+		}
+		mysqli_set_charset($conn, 'utf8mb4');
 		return $conn;
 	}
-	public function closeConnect( $conn )
+	public function closeConnect($conn)
 	{
-			mysql_close($conn);
+		if ($conn) {
+			mysqli_close($conn);
+		}
 	}
 }

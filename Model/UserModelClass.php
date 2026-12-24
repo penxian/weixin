@@ -1,6 +1,6 @@
 <?php
-require_once 'DataBaseConnectModelClass.php';
-require_once dirname(dirname(__FILE__)).'/View/View.php';
+require_once dirname(__FILE__) . '/DataBaseConnectModelClass.php';
+require_once dirname(dirname(__FILE__)) . '/View/View.php';
 
 class UserModel
 {
@@ -8,30 +8,40 @@ class UserModel
 	private $Db;
 	function __construct()
 	{
-		$this -> Db = new DatabaseConnectModel();
-		$this -> conn = $this -> Db -> startConnect();
+		$this->Db = new DatabaseConnectModel();
+		$this->conn = $this->Db->startConnect();
 	}
 	function __destruct()
 	{
-		$this -> Db -> closeConnect($this -> conn);
+		$this->Db->closeConnect($this->conn);
+	}
+	/** 当前消息来源用户的 openid（已转义） */
+	private function wxId()
+	{
+		return mysqli_real_escape_string($this->conn, UserView::$postObj->FromUserName);
 	}
 	public function addUser()
 	{
-		$sql = "INSERT INTO `user` (wx_id, session) VALUES ('".UserView::$postObj -> FromUserName."', '1')";
-		mysql_query($sql) or die(mysql_error());
+		$wxId = $this->wxId();
+		$sql = "INSERT INTO `user` (wx_id, session) VALUES ('$wxId', '0')";
+		mysqli_query($this->conn, $sql) or die(mysqli_error($this->conn));
 	}
-	public function changeSession( $sessioncontent )
+	/** 写入/更新当前用户的会话状态（用户不存在时自动创建） */
+	public function changeSession($sessioncontent)
 	{
-		$sql = "UPDATE `user` SET `session` = '".$sessioncontent."' WHERE `wx_id` = '".UserView::$postObj -> FromUserName."' LIMIT 1";
-		mysql_query($sql);
+		$wxId = $this->wxId();
+		$session = mysqli_real_escape_string($this->conn, $sessioncontent);
+		$sql = "INSERT INTO `user` (wx_id, session) VALUES ('$wxId', '$session')
+				ON DUPLICATE KEY UPDATE `session` = VALUES(`session`)";
+		mysqli_query($this->conn, $sql) or die(mysqli_error($this->conn));
 	}
+	/** 读取当前用户的会话状态，无记录时视为正常模式 '0' */
 	public function getSession()
 	{
-		$sql = "SELECT `session` FROM `user` WHERE `wx_id` = 'oW_C8jhd2LE4YIPC3XPP3VyUKV-c' LIMIT 1";
-		$query = mysql_query($sql);
-		$rs = mysql_fetch_array($query);
-		return $rs['session'];
+		$wxId = $this->wxId();
+		$sql = "SELECT `session` FROM `user` WHERE `wx_id` = '$wxId' LIMIT 1";
+		$query = mysqli_query($this->conn, $sql);
+		$rs = $query ? mysqli_fetch_array($query) : null;
+		return $rs ? $rs['session'] : '0';
 	}
 }
-// $a = new UserModel();
-// $a -> getSession();
